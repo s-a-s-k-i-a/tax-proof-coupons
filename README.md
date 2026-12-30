@@ -30,7 +30,7 @@ Want to offer **€35 off including VAT**? Choose which WooCommerce fixed-cart c
 
 The minimum versions are WordPress 6.5, PHP 7.4 and WooCommerce 8.8. Your WooCommerce release may require a newer WordPress version. The plugin is licensed under GPLv2 or later.
 
-Version 1.0.10 was tested with WordPress 7.2 and WooCommerce 11.4.2, including Cart and Checkout Blocks and HPOS. The [test notes](https://github.com/s-a-s-k-i-a/tax-proof-coupons/blob/main/docs/TESTING.md) list the older stack, currency cases and exact scope. The plugin stores the gross, net and tax split as hidden coupon item metadata. It includes integrations for WPML/WCML and Germanized Pro/StoreaBill. See the test notes for invoice and currency checks. A full language switch with WPML Multilingual CMS and String Translation is still pending.
+Version 1.0.10 was tested with WordPress 7.2 and WooCommerce 11.4.2, including Cart and Checkout Blocks and HPOS. The [test notes](https://github.com/s-a-s-k-i-a/tax-proof-coupons/blob/main/docs/TESTING.md) list the older stack, currency cases and exact scope. The plugin stores the gross, net and tax split as hidden coupon item metadata. It includes integrations for WPML/WCML and Germanized Pro/StoreaBill. In a bilingual test store, switching between German and English kept the €5 coupon and the €124.70 total through checkout and invoicing. See the test notes for the versions and scenarios covered.
 
 ## Development
 

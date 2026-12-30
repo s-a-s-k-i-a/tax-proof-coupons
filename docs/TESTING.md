@@ -39,7 +39,12 @@ Use the candidate ZIP in a disposable shop with WordPress 7.2, WooCommerce 11.4.
 2. Repeat in both classic and block cart/checkout with WooCommerce tax rounding at subtotal turned off and on. Before the fix, line rounding produced €124.71 and subtotal rounding produced a €124.70 invoice with visible rows adding up to €124.71.
 3. Check the confirmation, mark the synthetic order complete, reload HPOS and finalize a StoreaBill invoice. Expect €4.39 net discount plus €0.61 tax reduction. The PDF should show €110.00 less €4.39, then €105.61 plus €18.52 and €0.57 in taxes, for €124.70.
 4. For the unfiltered WooCommerce remainder path, repeat with `taxproof005` (€0.05) and in a zero-decimal JPY shop with `taxproof5` (¥5). Compare both checkout types, persisted amounts and printed totals.
-5. For a currency switch, apply the €5 coupon on /cart/ and select USD in WCML at a fixed test rate of 2. Expect $259.40 less $10.00, leaving $249.40. A language switch with licensed WPML Multilingual CMS and String Translation remains open. Repeat the published ZIP smoke after approved deployment.
+5. For a currency switch, apply the €5 coupon on /cart/ and select USD in WCML at a fixed test rate of 2. Expect $259.40 less $10.00, leaving $249.40.
+6. For a language switch, enable WPML Multilingual CMS 6.0.1, String Translation 6.0.0 and WCML 5.9.3 in multilingual mode. Link German and English translations of both products, the cart and the checkout. Keep Germany and EUR selected. Apply `taxproof5` once, then use the language switcher in the cart. Complete the order in the target language.
+
+Both language tests passed in fresh guest sessions. Classic checkout switched from German to English and Checkout Block from English to German. Each cart kept one of each translated product and one €5 coupon. The confirmation, HPOS order and finalized StoreaBill PDF agreed on €124.70. HPOS recorded the target language and the coupon split matched step 3. The currency switch in step 5 was a separate test.
+
+Repeat the published ZIP smoke after approved deployment.
 
 The final local build passed 16 guest orders and 16 finalized PDF checks. Classic orders 61, 62, 63, 64, 65, 73, 74, 75, 76, 83 and 85 covered both rounding modes, both small coupons, base and capped amounts, tax-inclusive pricing, JPY and the USD switch. Block orders 68, 69, 70, 79 and 80 covered both rounding modes on €5, the €0.05 remainder and the ¥35 and ¥5 cases. The original JPY single-product split remained ¥30 net plus ¥5 tax. No real payment was made.
 
