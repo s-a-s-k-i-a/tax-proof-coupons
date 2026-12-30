@@ -70,6 +70,25 @@ final class CouponAdminStateTest extends TestCase {
 	}
 
 	/**
+	 * The product option is independent of every older cart flag.
+	 */
+	public function test_product_opt_in_is_type_bound(): void {
+		$service = new Coupon_Service();
+		foreach ( array( 'fixed_product', 'percent', 'fixed_cart', 'custom' ) as $type ) {
+			$coupon = new WC_Coupon( $type );
+			$_POST  = array(
+				'woocommerce_meta_nonce'  => 'valid-coupon-nonce',
+				'tpc_fixed_product_gross' => 'yes',
+			);
+			$service->save_apply_after_tax_checkbox( 123, $coupon );
+			self::assertSame( 'fixed_product' === $type ? 'yes' : '', $coupon->get_meta( 'tpc_fixed_product_gross', true ) );
+			$_POST['tpc_fixed_product_gross'] = array( 'yes' );
+			$service->save_apply_after_tax_checkbox( 123, $coupon );
+			self::assertSame( '', $coupon->get_meta( 'tpc_fixed_product_gross', true ) );
+		}
+	}
+
+	/**
 	 * Return native and unknown unsupported coupon types.
 	 *
 	 * @return array<string, array{string}>

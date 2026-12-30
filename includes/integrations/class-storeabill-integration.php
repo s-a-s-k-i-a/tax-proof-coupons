@@ -46,9 +46,67 @@ final class StoreaBill_Integration {
 	 * Register StoreaBill compatibility hooks.
 	 */
 	public function register_hooks(): void {
+		add_filter( 'storeabill_invoice_get__totals', array( $this, 'explain_rounding' ), 10, 3 );
+		add_action( 'storeabill_setup_invoice_total_row', array( $this, 'rounding_label' ) );
 		add_filter( 'storeabill_invoice_get_discount_total', array( $this, 'filter_invoice_discount_total' ), 10, 2 );
 		add_filter( 'storeabill_woo_order_voucher_total', array( $this, 'filter_voucher_total' ), 10, 2 );
 		add_filter( 'storeabill_woo_order_voucher_tax', array( $this, 'filter_voucher_tax' ), 10, 2 );
+	}
+
+	/**
+	 * Show a one-minor-unit difference between printed rates and the rounded
+	 * aggregate. Never adjust a tax rate, taxable base or stored invoice value.
+	 *
+	 * @param array  $rows    Display totals.
+	 * @param object $invoice StoreaBill invoice.
+	 * @param array  $types   Requested totals.
+	 * @return array
+	 */
+	public function explain_rounding( $rows, $invoice, $types ): array {
+		if ( array( 'taxes' ) !== array_values( $types ) || count( $rows ) < 2 || ! class_exists( '\Vendidero\StoreaBill\Document\Total' ) ) {
+			return $rows;
+		}
+		$order = $this->resolve_order( $invoice );
+		if ( ! $order || $order->get_currency() !== $invoice->get_currency() ) {
+			return $rows;
+		}
+		$coupons = $order->get_items( 'coupon' );
+		if ( 1 !== count( $coupons ) || ! reset( $coupons )->meta_exists( '_tpc_unit_gross' ) ) {
+			return $rows;
+		}
+		$scale     = 10 ** wc_get_price_decimals();
+		$tax       = (int) round( $invoice->get_total_tax() * $scale );
+		$due       = (int) round( $invoice->get_total() * $scale );
+		$order_due = (int) round( (float) $order->get_total() * $scale );
+		$net       = (int) round( $invoice->get_total_net() * $scale );
+		if ( $due !== $order_due || $due !== $net + $tax ) {
+			return $rows;
+		}
+		foreach ( $rows as $row ) {
+			$tax -= (int) round( $row->get_total() * $scale );
+		}
+		if ( 1 === abs( $tax ) ) {
+			$rows[] = new \Vendidero\StoreaBill\Document\Total(
+				$invoice,
+				array(
+					'type'  => 'tpc_rounding',
+					'total' => $tax / $scale,
+					'label' => __( 'Rounding difference', 'taxproof-coupons-for-woocommerce' ),
+				)
+			);
+		}
+		return $rows;
+	}
+
+	/**
+	 * A template can override every tax label with a rate placeholder.
+	 *
+	 * @param object $row Rendered total.
+	 */
+	public function rounding_label( $row ): void {
+		if ( 'tpc_rounding' === $row->get_type() ) {
+			$row->set_label( __( 'Rounding difference', 'taxproof-coupons-for-woocommerce' ) );
+		}
 	}
 
 	/**

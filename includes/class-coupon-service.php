@@ -48,9 +48,17 @@ final class Coupon_Service {
 	private array $coupon_runtime_state = array();
 
 	/**
+	 * Cache product mode only for the current WC_Cart_Totals pass.
+	 *
+	 * @var bool|null
+	 */
+	private $has_product;
+
+	/**
 	 * Register WooCommerce hooks.
 	 */
 	public function register_hooks(): void {
+		add_action( 'woocommerce_before_data_object_save', array( $this, 'clear_inactive_options' ) );
 		add_action( 'woocommerce_coupon_options', array( $this, 'add_apply_after_tax_checkbox' ) );
 		add_action( 'woocommerce_coupon_options_save', array( $this, 'save_apply_after_tax_checkbox' ), 10, 2 );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_coupon_admin_script' ) );
@@ -74,6 +82,7 @@ final class Coupon_Service {
 	public function reset_runtime_state(): void {
 		remove_filter( 'woocommerce_get_discounted_price', array( $this, 'limit_coupon_remainder' ), 1 );
 		$this->coupon_runtime_state = array();
+		$this->has_product          = null;
 	}
 
 	/**
@@ -135,7 +144,7 @@ final class Coupon_Service {
 		$coupon                  = new \WC_Coupon( $post->ID );
 		$is_supported            = 'fixed_cart' === $coupon->get_discount_type( 'edit' );
 		$supported_description   = __( 'Deduct the fixed coupon amount from the order total including tax, so the advertised gross amount stays constant regardless of VAT rate or customer location.', 'taxproof-coupons-for-woocommerce' );
-		$unsupported_description = __( 'This option is available only for fixed cart discount coupons. The selected coupon type is not currently supported.', 'taxproof-coupons-for-woocommerce' );
+		$unsupported_description = __( 'Choose a fixed cart discount for one gross amount, or a fixed product discount for a gross amount per eligible item.', 'taxproof-coupons-for-woocommerce' );
 		$description             = $is_supported ? $supported_description : $unsupported_description;
 		$custom_attributes       = array(
 			'aria-describedby'             => self::COUPON_META_KEY . '_description',
@@ -161,6 +170,36 @@ final class Coupon_Service {
 				'custom_attributes' => $custom_attributes,
 			)
 		);
+
+		$product = 'fixed_product' === $coupon->get_discount_type( 'edit' );
+		\woocommerce_wp_checkbox(
+			array(
+				'id'                => Product_Discounts::OPTION,
+				'label'             => __( 'Gross discount per eligible item', 'taxproof-coupons-for-woocommerce' ),
+				'description'       => __( 'Enter the amount including tax for one unit. A discount of 5 on three eligible units saves up to 15, or up to 10 with a two-item limit. Unused amounts expire per unit.', 'taxproof-coupons-for-woocommerce' ),
+				'value'             => $product ? $coupon->get_meta( Product_Discounts::OPTION, true ) : 'no',
+				'custom_attributes' => $product ? array() : array( 'disabled' => 'disabled' ),
+				'wrapper_class'     => 'show_if_fixed_product',
+			)
+		);
+	}
+
+	/**
+	 * Type changes via CRUD or REST must not resurrect stale options.
+	 *
+	 * @param \WC_Coupon $coupon Coupon being saved.
+	 */
+	public function clear_inactive_options( $coupon ): void {
+		if ( ! $coupon instanceof \WC_Coupon ) {
+			return;
+		}
+		$type = $coupon->get_discount_type( 'edit' );
+		if ( 'fixed_cart' !== $type ) {
+			$coupon->delete_meta_data( self::COUPON_META_KEY );
+		}
+		if ( 'fixed_product' !== $type ) {
+			$coupon->delete_meta_data( Product_Discounts::OPTION );
+		}
 	}
 
 	/**
@@ -192,6 +231,12 @@ final class Coupon_Service {
 			$coupon->update_meta_data( self::COUPON_META_KEY, 'yes' );
 		} else {
 			$coupon->delete_meta_data( self::COUPON_META_KEY );
+		}
+
+		if ( 'fixed_product' === $coupon->get_discount_type( 'edit' ) && isset( $_POST[ Product_Discounts::OPTION ] ) && 'yes' === $_POST[ Product_Discounts::OPTION ] ) {
+			$coupon->update_meta_data( Product_Discounts::OPTION, 'yes' );
+		} else {
+			$coupon->delete_meta_data( Product_Discounts::OPTION );
 		}
 
 		$coupon->save();
@@ -245,7 +290,7 @@ final class Coupon_Service {
 			$discounting_amount,
 			$this->get_cart_item_tax_factor( $cart_item, $discounting_amount ),
 			$coupon_state['remaining_gross'],
-			$single_coupon ? wc_get_price_decimals() : null
+			( $single_coupon || $this->has_product_discount() ) ? wc_get_price_decimals() : null
 		);
 
 		$coupon_state['remaining_gross'] = $allocation['remaining_gross'];
@@ -255,6 +300,24 @@ final class Coupon_Service {
 		$this->coupon_runtime_state[ $coupon->get_code() ] = $coupon_state;
 
 		return max( 0.0, $allocation['net'] );
+	}
+
+	/**
+	 * Use whole gross shares when a product discount has already been applied.
+	 *
+	 * @return bool
+	 */
+	private function has_product_discount(): bool {
+		if ( null === $this->has_product && WC()->cart ) {
+			$this->has_product = false;
+			foreach ( WC()->cart->get_coupons() as $applied ) {
+				if ( Product_Discounts::enabled( $applied ) ) {
+					$this->has_product = true;
+					break;
+				}
+			}
+		}
+		return (bool) $this->has_product;
 	}
 
 	/**
@@ -398,6 +461,12 @@ final class Coupon_Service {
 	 * @return string
 	 */
 	public function adjust_coupon_display_amount( string $discount_amount_html, \WC_Coupon $coupon ): string {
+		if ( Product_Discounts::enabled( $coupon ) && WC()->cart ) {
+			$totals = $this->get_coupon_totals_from_cart( $coupon->get_code() );
+			$amount = '-' . wc_price( $totals['gross'] );
+			return $amount;
+		}
+
 		if ( ! $this->is_tax_proof_coupon( $coupon ) ) {
 			return $discount_amount_html;
 		}
@@ -414,6 +483,12 @@ final class Coupon_Service {
 	 * @return string
 	 */
 	public function adjust_cart_coupon_display( string $coupon_html, \WC_Coupon $coupon, string $discount_amount_html ): string {
+		if ( Product_Discounts::enabled( $coupon ) && WC()->cart ) {
+			$totals = $this->get_coupon_totals_from_cart( $coupon->get_code() );
+			$amount = '-' . wc_price( $totals['gross'] );
+			return str_replace( $discount_amount_html, $amount, $coupon_html );
+		}
+
 		if ( ! $this->is_tax_proof_coupon( $coupon ) ) {
 			return $coupon_html;
 		}
@@ -436,6 +511,9 @@ final class Coupon_Service {
 			return;
 		}
 
+		if ( $this->has_product_discount() ) {
+			$item->update_meta_data( '_tpc_cart_gross', $coupon->get_amount() );
+		}
 		$totals = $this->get_coupon_item_totals_for_code( $code, $coupon, $item );
 
 		$item->set_discount( $totals['net'] );

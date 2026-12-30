@@ -21,7 +21,7 @@ final class Plugin {
 	/**
 	 * Plugin version.
 	 */
-	public const VERSION = '1.0.10';
+	public const VERSION = '1.1.0';
 
 	/**
 	 * Singleton instance.
@@ -56,6 +56,7 @@ final class Plugin {
 	private function __construct() {
 		$this->coupon_service = new Coupon_Service();
 		$this->coupon_service->register_hooks();
+		( new Product_Discounts() )->register_hooks();
 
 		if ( WPML_Integration::is_active() ) {
 			( new WPML_Integration( $this->coupon_service ) )->register_hooks();

@@ -5,28 +5,28 @@ Tags: woocommerce, coupon, tax, discount
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.10
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Offer a fixed WooCommerce cart discount including VAT, even when products have different tax rates. Choose which coupons use it.
+Offer a fixed WooCommerce discount including VAT per cart or per eligible item. Choose which coupons use it, even with mixed tax rates.
 
 == Description ==
-Tax‑Proof Coupons for WooCommerce lets you define an eligible fixed-cart coupon as a gross amount: the amount your customer should actually see deducted after tax.
+Choose how much customers save including VAT. Apply one fixed amount to the whole cart or a fixed amount to each eligible unit.
 
 = What does it do? =
 
-The plugin adds an **Apply coupon after tax** checkbox to the coupon editor. It can be enabled only for fixed-cart coupons. For prices entered excluding tax, each share of the coupon is converted using the tax rate of the product line it discounts. For prices entered including tax, WooCommerce already distributes a gross amount.
+Choose **Apply coupon after tax** for a fixed cart discount or **Gross discount per eligible item** for a fixed product discount. WooCommerce calculates tax using the rate for each product and the customer’s tax location.
 
 For example, a product priced at €33 before 19% VAT costs €39.27. Apply a €35 coupon and the customer pays €4.27, including €0.68 VAT. Shipping and fees are excluded from this example.
 
-A mixed cart with €100 at 19% VAT and €10 at 7% VAT, both before tax, comes to €129.70. A €5 gross coupon brings the total to €124.70. With a €50 coupon instead, the customer pays €79.70.
+A mixed cart with €100 at 19% VAT and €10 at 7% VAT, both before tax, comes to €129.70. A €5 gross cart coupon brings the total to €124.70. A €5 gross product coupon on both items brings it to €119.70.
 
 This is useful when a fixed promotional value should not become larger or smaller merely because eligible products use different VAT rates or the customer's tax location changes.
 
 = What are the limits? =
 
-* Only fixed-cart coupons with **Apply coupon after tax** enabled are changed. For other coupon types, the option is disabled and explains why it is unavailable; those coupons keep WooCommerce's native behavior.
+* The two options are independent. Changing the coupon type clears the previous option. Percentage coupons and third-party types keep their own calculations.
 * The effective discount cannot exceed the value of the eligible product lines. Shipping, fees, excluded products, and other non-discountable amounts do not increase that limit.
 * Displayed and stored amounts follow WooCommerce's configured currency precision and rounding.
 * The plugin does not choose tax rates, change product prices, replace a tax engine, or provide tax or legal advice.
@@ -41,7 +41,7 @@ Tested with WordPress 7.2, WooCommerce 11.4.2, Cart and Checkout Blocks and High
 1. Activate WooCommerce. Go to **Plugins → Add New Plugin**, search for **Tax-Proof Coupons for WooCommerce**, then install and activate it. You can also upload the plugin ZIP from WordPress.org.
 2. Make sure coupons are enabled under **WooCommerce → Settings → General**.
 3. Go to **Marketing → Coupons** and create or edit a coupon.
-4. Choose **Fixed cart discount**, enter the amount including tax and check **Apply coupon after tax**. Publish or update the coupon.
+4. Choose **Fixed cart discount** and check **Apply coupon after tax**, or choose **Fixed product discount** and check **Gross discount per eligible item**. Enter the amount including tax. Publish or update the coupon.
 5. Apply the code to a test cart and compare the totals before and after the discount.
 
 == Frequently Asked Questions ==
@@ -58,18 +58,19 @@ The checkbox lets the merchant choose the intended meaning for each coupon. It a
 
 “After tax” refers to the intended gross saving. The plugin converts it into the appropriate net discounts, and WooCommerce still handles the tax calculation.
 
-= Why only fixed-cart coupons? =
-Fixed-product coupons need a different calculation model: a €5 fixed-cart coupon means €5 in total; a €5 fixed-product coupon can mean €15 across three eligible units.
+= How do I give €5 off up to two items? =
+Choose a fixed product discount, enter 5 and check **Gross discount per eligible item**. Set **Limit usage to X items** to 2. Three eligible units can now save up to €10. Without the limit, they can save up to €15.
 
-Each unit needs its own discount limit and tax conversion, while respecting product restrictions, quantity limits and rounding. Orders and invoices must then reflect the correct total.
+If an eligible unit costs €3.57 including tax, its discount stops at €3.57. The remaining €1.43 cannot be spent on a different item. Product and category restrictions, sale exclusions and free shipping still follow WooCommerce rules.
 
-There’s also the question of demand. That implementation and its ongoing testing take my time. Concrete merchant use cases would help justify prioritizing it, so it’s a possible roadmap extension rather than a promised release. Currently I did not receive any feature requests regarding support for fixed-product coupons.
+= Can I combine coupons? =
+WooCommerce applies its usual ordering and individual-use rules. With sequential discounts a percentage coupon applied later has a smaller base. Check the final saving with your store’s settings.
 
 = Do I need to recreate existing coupons after updating? =
-No. Valid fixed-cart settings remain unchanged. If a coupon was changed to an unsupported type while an old after-tax flag remained stored, version 1.0.9 shows the option as disabled and removes that inactive flag the next time the coupon is saved.
+No. The new product option is off by default. Existing gross cart coupons retain their settings. Switching the type of a coupon clears the previous choice.
 
 = Why is the option unavailable for my coupon? =
-The after-tax conversion currently supports fixed-cart coupons only. Percentage and fixed-product coupons keep WooCommerce's native behavior. Support for fixed-product coupons requires separate per-item calculations and is tracked as a possible roadmap extension in [GitHub issue #18](https://github.com/s-a-s-k-i-a/tax-proof-coupons/issues/18), without a promised release.
+Choose a fixed cart or fixed product discount. Percentage coupons and custom coupon types keep their own calculations.
 
 = What happens if the coupon is larger than the eligible products? =
 The discount is capped at the discountable gross value of the eligible product lines. It does not create a negative payable amount or consume shipping and fees merely to reach the configured coupon value.
@@ -78,9 +79,15 @@ The discount is capped at the discountable gross value of the eligible product l
 Yes. The plugin allocates the coupon across eligible product lines and converts each share using that line's tax rate. The final displayed value is subject to WooCommerce currency precision and rounding.
 
 = Does the plugin change my tax rates or guarantee tax compliance? =
-No. WooCommerce and the store's tax configuration determine the rates. The plugin only changes how an enabled fixed-cart coupon is converted into WooCommerce's net discount values. Store owners remain responsible for validating their tax and invoice setup.
+No. WooCommerce and the store's tax configuration determine the rates. The plugin only changes how an enabled fixed coupon is converted into WooCommerce's net discount values. Store owners remain responsible for validating their tax and invoice setup.
 
 == Changelog ==
+
+= 1.1.0 — 2026-12-30 =
+
+* Add an optional gross amount per eligible unit to fixed product coupons. WooCommerce selects the eligible items and enforces the usage limit.
+* Keep the unit amount, applied quantity and actual discount with the order. Recalculate eligible amounts when an order is edited.
+* Show a separate rounding difference in the StoreaBill invoice tax breakdown when individually rounded rates differ from the combined tax by one minor currency unit.
 
 = 1.0.10 — 2026-12-30 =
 
