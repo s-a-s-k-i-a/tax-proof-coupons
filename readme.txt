@@ -82,7 +82,7 @@ No. WooCommerce and the store's tax configuration determine the rates. The plugi
 
 == Changelog ==
 
-= 1.0.10 — Unreleased =
+= 1.0.10 — 2026-12-30 =
 
 * Fix a one-cent difference when splitting a single gross coupon across products with different VAT rates. A €5 coupon on the €129.70 example now leaves €124.70 to pay.
 * Prevent an extra discount when WooCommerce distributes the last few cents or yen across multiple products.

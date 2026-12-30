@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.10 — Unreleased
+## 1.0.10 — 2026-12-30
 
 ### For store owners
 
