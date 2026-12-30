@@ -12,15 +12,15 @@ jobs:
   compare:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out source and tags
+      - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          fetch-depth: 0
 
       - name: Install Subversion
         run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends subversion
+          if ! command -v svn; then
+            sudo apt-get update
+            sudo apt-get install --yes --no-install-recommends subversion
+          fi
 
       - name: Verify Subversion client
         run: svn --version --quiet

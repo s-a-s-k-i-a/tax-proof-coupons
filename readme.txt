@@ -3,22 +3,24 @@ Contributors: Jyria
 Donate link: https://isla-stud.io/donate/
 Tags: woocommerce, coupon, tax, discount
 Requires at least: 6.5
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.9
+Stable tag: 1.0.10
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Apply selected fixed-cart coupons as gross discounts across eligible WooCommerce products, including mixed tax rates.
+Offer a fixed WooCommerce cart discount including VAT, even when products have different tax rates. Choose which coupons use it.
 
 == Description ==
 Tax‑Proof Coupons for WooCommerce lets you define an eligible fixed-cart coupon as a gross amount: the amount your customer should actually see deducted after tax.
 
 = What does it do? =
 
-The plugin adds an **Apply coupon after tax** checkbox to the coupon editor. It can be enabled only for fixed-cart coupons. When the option is enabled, each part of the coupon is converted using the tax rate of the product line it discounts.
+The plugin adds an **Apply coupon after tax** checkbox to the coupon editor. It can be enabled only for fixed-cart coupons. For prices entered excluding tax, each share of the coupon is converted using the tax rate of the product line it discounts. For prices entered including tax, WooCommerce already distributes a gross amount.
 
-For example, a 35.00 EUR coupon reduces eligible products by 35.00 EUR including tax, within the configured currency precision. WooCommerce still stores the required net discount and tax portion internally.
+For example, a product priced at €33 before 19% VAT costs €39.27. Apply a €35 coupon and the customer pays €4.27, including €0.68 VAT. Shipping and fees are excluded from this example.
+
+A mixed cart with €100 at 19% VAT and €10 at 7% VAT, both before tax, comes to €129.70. A €5 gross coupon brings the total to €124.70. With a €50 coupon instead, the customer pays €79.70.
 
 This is useful when a fixed promotional value should not become larger or smaller merely because eligible products use different VAT rates or the customer's tax location changes.
 
@@ -31,16 +33,23 @@ This is useful when a fixed promotional value should not become larger or smalle
 
 = Compatibility =
 
-Version 1.0.9 is tested with WordPress 7.0, WooCommerce 10.9.4, Checkout Block, High-Performance Order Storage (HPOS), Germanized 4.0.10, and Germanized Pro/StoreaBill 4.3.4. The 1.0.9 admin change does not alter the invoice or coupon calculation paths verified with finalized StoreaBill PDFs in 1.0.8. Dedicated compatibility paths exist for WPML/WooCommerce Multilingual and Germanized Pro/StoreaBill. Compatibility still depends on the versions and configuration used by the store; report reproducible conflicts through the GitHub issue tracker or WordPress.org support forum.
+Requires WordPress 6.5 or later, PHP 7.4 or later and WooCommerce 8.8 or later. Check your WooCommerce version's own WordPress requirements too.
+
+Tested with WordPress 7.2, WooCommerce 11.4.2, Cart and Checkout Blocks and High-Performance Order Storage (HPOS). The plugin includes integrations for WPML/WCML and Germanized Pro/StoreaBill. Check your combination of versions and invoice settings in a test store before going live.
 
 == Installation ==
-1. Upload the `taxproof-coupons-for-woocommerce` folder to `/wp-content/plugins/`.
-2. Activate the plugin from the **Plugins** screen in WordPress.
-3. In WooCommerce → Coupons, edit a fixed-cart coupon and check **Apply coupon after tax**.
+1. Activate WooCommerce. Go to **Plugins → Add New Plugin**, search for **Tax-Proof Coupons for WooCommerce**, then install and activate it. You can also upload the plugin ZIP from WordPress.org.
+2. Make sure coupons are enabled under **WooCommerce → Settings → General**.
+3. Go to **Marketing → Coupons** and create or edit a coupon.
+4. Choose **Fixed cart discount**, enter the amount including tax and check **Apply coupon after tax**. Publish or update the coupon.
+5. Apply the code to a test cart and compare the totals before and after the discount.
 
 == Frequently Asked Questions ==
 = Why is this needed? =
-WooCommerce calculates fixed-cart discounts as net values before tax. If the amount entered by a shop owner is intended as a gross promotional value, its visible effect can otherwise vary with the applicable tax rate. This plugin performs the gross-to-net conversion for enabled coupons while leaving WooCommerce responsible for tax calculation.
+When catalog prices exclude tax, a regular fixed-cart coupon can reduce the customer's total by more than the amount you entered. Enable this option when the advertised saving already includes tax.
+
+= Does it convert currencies? =
+No. The plugin uses your shop's currency precision. With zero decimal places, for example, a ¥35 coupon on ¥39 of eligible products leaves ¥4 to pay. If you use a currency switcher, test each currency and its rounding settings separately.
 
 = Why an option for each coupon? =
 A shop may need both kinds of discount. For example, a shop serving private and business customers might advertise “€10 off” to consumers, meaning they should pay exactly €10 less including tax. For business customers, it might offer a discount agreed on a net basis, with tax calculated afterwards.
@@ -72,6 +81,13 @@ Yes. The plugin allocates the coupon across eligible product lines and converts 
 No. WooCommerce and the store's tax configuration determine the rates. The plugin only changes how an enabled fixed-cart coupon is converted into WooCommerce's net discount values. Store owners remain responsible for validating their tax and invoice setup.
 
 == Changelog ==
+
+= 1.0.10 — 2026-12-30 =
+
+* Fix a one-cent difference when splitting a single gross coupon across products with different VAT rates. A €5 coupon on the €129.70 example now leaves €124.70 to pay.
+* Prevent an extra discount when WooCommerce distributes the last few cents or yen across multiple products.
+* Fixed a case where recalculating the cart in WooCommerce 8.8 could remove an applied discount.
+* Fixed a rounding difference that could show a ¥35 coupon as ¥36 in the cart or order confirmation even when the customer paid the correct amount. Existing orders are unchanged.
 
 = 1.0.9 =
 

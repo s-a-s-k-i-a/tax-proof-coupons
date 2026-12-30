@@ -24,6 +24,20 @@ final class GrossDiscountAllocatorTest extends TestCase {
 	}
 
 	/**
+	 * A half-cent tax on a partial share must not leak into the next tax class.
+	 */
+	public function test_rounds_intermediate_gross_shares_in_shop_precision(): void {
+		$first  = Gross_Discount_Allocator::allocate( 2.50, 100.0, 1.19, 5.0, 2 );
+		$second = Gross_Discount_Allocator::allocate( 2.50, 10.0, 1.07, $first['remaining_gross'], 2 );
+
+		self::assertEqualsWithDelta( 2.98, $first['gross'], 0.000001 );
+		self::assertEqualsWithDelta( 2.02, $second['gross'], 0.000001 );
+		self::assertEqualsWithDelta( 0.0, $second['remaining_gross'], 0.000001 );
+		self::assertEqualsWithDelta( 2.975, Gross_Discount_Allocator::allocate( 2.50, 100.0, 1.19, 5.0, 3 )['gross'], 0.000001 );
+		self::assertEqualsWithDelta( 2.975, Gross_Discount_Allocator::allocate( 2.50, 100.0, 1.19, 5.0 )['gross'], 0.000001 );
+	}
+
+	/**
 	 * The line value remains a hard upper bound.
 	 */
 	public function test_caps_allocation_to_discountable_line_value(): void {

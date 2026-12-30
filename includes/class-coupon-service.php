@@ -55,19 +55,24 @@ final class Coupon_Service {
 		add_action( 'woocommerce_coupon_options_save', array( $this, 'save_apply_after_tax_checkbox' ), 10, 2 );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_coupon_admin_script' ) );
 		add_action( 'woocommerce_before_calculate_totals', array( $this, 'reset_runtime_state' ), 1 );
+		// WC 8.8 ruft bei direkten Neuberechnungen keinen der beiden Start-Hooks auf.
+		add_action( 'woocommerce_calculate_totals', array( $this, 'reset_runtime_state' ), 11, 0 );
 
 		add_filter( 'woocommerce_coupon_get_items_to_apply', array( $this, 'prepare_coupon_distribution' ), 10, 3 );
 		add_filter( 'woocommerce_coupon_get_discount_amount', array( $this, 'apply_coupon_after_tax' ), 20, 5 );
+		add_action( 'woocommerce_calculate_totals', array( $this, 'reconcile_coupon_tax_rounding' ) );
 		add_filter( 'woocommerce_coupon_discount_amount_html', array( $this, 'adjust_coupon_display_amount' ), 20, 2 );
 		add_filter( 'woocommerce_cart_totals_coupon_html', array( $this, 'adjust_cart_coupon_display' ), 20, 3 );
 
 		add_action( 'woocommerce_checkout_create_order_coupon_item', array( $this, 'set_correct_coupon_amounts' ), 10, 4 );
+		add_action( 'woocommerce_order_after_calculate_totals', array( $this, 'reconcile_draft_discount_tax' ), 10, 2 );
 	}
 
 	/**
-	 * Reset runtime coupon state before cart totals are calculated.
+	 * Reset runtime coupon state between cart calculations.
 	 */
 	public function reset_runtime_state(): void {
+		remove_filter( 'woocommerce_get_discounted_price', array( $this, 'limit_coupon_remainder' ), 1 );
 		$this->coupon_runtime_state = array();
 	}
 
@@ -230,11 +235,17 @@ final class Coupon_Service {
 			return 0.0;
 		}
 
+		$single_coupon = WC()->cart && 1 === count( WC()->cart->get_applied_coupons() );
+		if ( $single_coupon && 0.0 === $coupon_state['applied_net'] ) {
+			add_filter( 'woocommerce_get_discounted_price', array( $this, 'limit_coupon_remainder' ), 1, 3 );
+		}
+
 		$allocation = Gross_Discount_Allocator::allocate(
 			$discount,
 			$discounting_amount,
 			$this->get_cart_item_tax_factor( $cart_item, $discounting_amount ),
-			$coupon_state['remaining_gross']
+			$coupon_state['remaining_gross'],
+			$single_coupon ? wc_get_price_decimals() : null
 		);
 
 		$coupon_state['remaining_gross'] = $allocation['remaining_gross'];
@@ -244,6 +255,139 @@ final class Coupon_Service {
 		$this->coupon_runtime_state[ $coupon->get_code() ] = $coupon_state;
 
 		return max( 0.0, $allocation['net'] );
+	}
+
+	/**
+	 * WC_Discounts::apply_coupon_remainder adds whole minor units without
+	 * calling the coupon filter. Limit that extra pass before WC taxes the lines.
+	 *
+	 * @param float    $price Discounted line price.
+	 * @param array    $line  Cart item.
+	 * @param \WC_Cart $cart  Cart being calculated.
+	 * @return float
+	 */
+	public function limit_coupon_remainder( float $price, array $line, \WC_Cart $cart ): float {
+		$codes = $cart->get_applied_coupons();
+		$code  = reset( $codes );
+		if ( 1 !== count( $codes ) || ! isset( $this->coupon_runtime_state[ $code ] ) ) {
+			return $price;
+		}
+
+		// Only a whole, additional WooCommerce remainder belongs to this pass.
+		$state    = &$this->coupon_runtime_state[ $code ];
+		$decimals = wc_get_price_decimals();
+		$extra    = ( $cart->get_discount_total() - $state['applied_net'] ) * ( 10 ** $decimals );
+		if ( round( $extra, 3 ) < 1 || round( $extra, 3 ) !== round( $extra ) ) {
+			return $price;
+		}
+
+		$net = (float) $line['data']->get_price() * $line['quantity'];
+		if ( $price >= $net ) {
+			return $price;
+		}
+
+		$factor                     = $this->get_cart_item_tax_factor( $line, $net );
+		$balance                    = $state['remainder_balance'] ?? $state['effective_gross'];
+		$gross                      = min( $balance, round( round( $net - $price, $decimals ) * $factor, $decimals ) );
+		$state['remainder_balance'] = $balance - $gross;
+
+		if ( $gross <= 0 ) {
+			return $net;
+		}
+
+		$due = max( 0, round( $net * $factor, $decimals ) - $gross );
+		if ( 1.0 === $factor ) {
+			return min( $net, $due );
+		}
+
+		$rates = \WC_Tax::get_rates( $line['data']->get_tax_class(), $cart->get_customer() );
+		return min( $net, $due - array_sum( \WC_Tax::calc_tax( $due, $rates, true ) ) );
+	}
+
+	/**
+	 * Bei einem einzelnen Gutschein kann die separat gerundete Rabattsteuer um
+	 * eine kleinste Währungseinheit von der tatsächlichen Steuerersparnis abweichen.
+	 * Nur den Ausweis korrigieren, wenn die Warenwerte den Zielrabatt bestätigen.
+	 *
+	 * @param \WC_Cart $cart Warenkorb mit berechneten Positionssummen.
+	 */
+	public function reconcile_coupon_tax_rounding( \WC_Cart $cart ): void {
+		$codes = $cart->get_applied_coupons();
+		if ( 1 !== count( $codes ) || wc_prices_include_tax() ) {
+			return;
+		}
+
+		$code = reset( $codes );
+		if ( ! isset( $this->coupon_runtime_state[ $code ] ) ) {
+			return;
+		}
+
+		$scale     = 10 ** wc_get_price_decimals();
+		$target    = (int) round( $this->coupon_runtime_state[ $code ]['effective_gross'] * $scale );
+		$net       = (int) round( $cart->get_coupon_discount_amount( $code ) * $scale );
+		$tax       = (int) round( $cart->get_coupon_discount_tax_amount( $code ) * $scale );
+		$remainder = isset( $this->coupon_runtime_state[ $code ]['remainder_balance'] );
+		if ( ! $remainder && 1 !== abs( $net + $tax - $target ) ) {
+			return;
+		}
+
+		// Compare the displayed amounts before and after the discount separately.
+		$net_saved = (int) round( $cart->get_subtotal() * $scale ) - (int) round( $cart->get_cart_contents_total() * $scale );
+		$before    = (int) round( ( $cart->get_subtotal() + $cart->get_subtotal_tax() ) * $scale );
+		$after     = (int) round( ( $cart->get_cart_contents_total() + $cart->get_cart_contents_tax() ) * $scale );
+		$tax_saved = $before - $after - $net_saved;
+		if ( $net_saved < 0 || $tax_saved < 0 || $before - $after !== $target ) {
+			return;
+		}
+
+		if ( $remainder ) {
+			$cart->set_coupon_discount_totals( array( $code => $net_saved / $scale ) );
+			$cart->set_discount_total( $net_saved / $scale );
+		} elseif ( $net_saved !== $net ) {
+			return;
+		}
+
+		$taxes          = $cart->get_coupon_discount_tax_totals();
+		$taxes[ $code ] = $tax_saved / $scale;
+		$cart->set_coupon_discount_tax_totals( $taxes );
+		$cart->set_discount_tax( $taxes[ $code ] );
+	}
+
+	/**
+	 * Der Checkout-Block berechnet die Rabattsteuer aus ungerundeten Steuern
+	 * neu. Nur die belegte Rundungsdifferenz im Entwurf ausgleichen.
+	 *
+	 * @param bool               $with_taxes Ob WooCommerce die Steuern berechnet hat.
+	 * @param \WC_Abstract_Order $order      Neu berechnete Bestellung.
+	 */
+	public function reconcile_draft_discount_tax( $with_taxes, $order ): void {
+		if ( ! $with_taxes || ! $order instanceof \WC_Order || ! $order->has_status( 'checkout-draft' ) || 'store-api' !== $order->get_created_via() || $order->get_prices_include_tax() ) {
+			return;
+		}
+
+		$coupons = $order->get_items( 'coupon' );
+		if ( 1 !== count( $coupons ) ) {
+			return;
+		}
+
+		$item = reset( $coupons );
+		if ( 'yes' !== $item->get_meta( self::ITEM_META_PROCESSED ) || (float) $item->get_discount() !== (float) $order->get_discount_total() ) {
+			return;
+		}
+
+		$tax   = (float) $item->get_discount_tax();
+		$scale = 10 ** wc_get_price_decimals();
+		if ( 1 !== abs( (int) round( $tax * $scale ) - (int) round( (float) $order->get_discount_tax() * $scale ) ) ) {
+			return;
+		}
+
+		$subtotal_tax = 0.0;
+		foreach ( $order->get_items() as $line ) {
+			$subtotal_tax += (float) $line->get_subtotal_tax();
+		}
+		if ( (int) round( $subtotal_tax * $scale ) - (int) round( (float) $order->get_cart_tax() * $scale ) === (int) round( $tax * $scale ) ) {
+			$order->set_discount_tax( $tax );
+		}
 	}
 
 	/**

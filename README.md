@@ -1,65 +1,49 @@
 # Tax‑Proof Coupons for WooCommerce
 
-**Contributors:** Jyria
+Want to offer **€35 off including VAT**? Choose which WooCommerce fixed-cart coupons should reduce the customer's gross total by the advertised amount. Other coupons keep their usual behavior.
 
-**Donate link:** https://isla-stud.io/donate/
+[WordPress.org](https://wordpress.org/plugins/taxproof-coupons-for-woocommerce/) · [Support](https://wordpress.org/support/plugin/taxproof-coupons-for-woocommerce/) · [Changelog](https://github.com/s-a-s-k-i-a/tax-proof-coupons/blob/main/CHANGELOG.md) · [Donate](https://isla-stud.io/donate/)
 
-**Tags:** woocommerce, coupon, tax, discount
+## Set up your first coupon
 
-**Requires at least:** 6.5
+1. Activate WooCommerce. Under **Plugins → Add New Plugin**, search for **Tax-Proof Coupons for WooCommerce**, install it and activate it. For manual installation, upload the plugin ZIP from WordPress.org.
+2. If **Marketing → Coupons** is missing, enable coupons under **WooCommerce → Settings → General**.
+3. Create a coupon such as `SAVE35`. Under **General**, select **Fixed cart discount**, enter **35** and check **Apply coupon after tax**. Publish or update the coupon.
+4. Try the code in a test cart with tax displayed and no fees or shipping. Compare the total before and after applying it, then check the order confirmation.
 
-**Requires PHP:** 7.4
+| Eligible products | Before coupon | Coupon | Customer pays |
+| --- | ---: | ---: | ---: |
+| €33 net at 19% VAT | €39.27 | €35 | €4.27 |
+| €100 net at 19% plus €10 net at 7% | €129.70 | €5 | €124.70 |
+| €100 net at 19% plus €10 net at 7% | €129.70 | €50 | €79.70 |
+| €46.60 including tax | €46.60 | €50 | €0.00 |
 
-**Requires WooCommerce:** 8.8
+## What changes in my store?
 
-**Tested with WooCommerce:** 10.9.4
+**Only coupons you select.** Leave the checkbox off for a regular coupon. It is disabled for percentage and fixed-product discounts. [Per-item discounts](https://github.com/s-a-s-k-i-a/tax-proof-coupons/issues/18) are a possible extension.
 
-**Tested up to:** 7.0
+**The discount is limited to eligible goods.** Shipping and fees do not increase that limit. WooCommerce handles tax rates, eligibility, rounding and free shipping. For catalog prices excluding tax, the plugin converts the discount using each product line's tax rate. For tax-inclusive catalog prices, WooCommerce already distributes a gross amount.
 
-**Stable tag:** 1.0.9
+**Check your currency settings.** WooCommerce uses the number of decimal places configured in your shop. The plugin does not convert currencies. Check your tax and invoice setup separately.
 
-**License:** GPLv2 or later
+## Requirements and test coverage
 
-**License URI:** https://www.gnu.org/licenses/gpl-2.0.html
+The minimum versions are WordPress 6.5, PHP 7.4 and WooCommerce 8.8. Your WooCommerce release may require a newer WordPress version. The plugin is licensed under GPLv2 or later.
 
-Treat selected fixed-cart coupons as gross promotional values and convert them into the net discounts WooCommerce expects.
-
-## What it does
-
-Tax-Proof Coupons adds an **Apply coupon after tax** option to the coupon editor and enables it only for fixed-cart coupons. When enabled, a coupon entered as 35.00 EUR reduces eligible products by 35.00 EUR including tax, within WooCommerce currency precision. Each coupon share is converted using the tax rate of the product line it discounts, so mixed-rate carts do not rely on a cart-wide average.
-
-The plugin does not choose tax rates, change product prices, discount otherwise ineligible amounts, or provide tax or legal advice. The effective discount is capped at the gross value of eligible product lines.
-
-## Features
-
-- Adds an **Apply coupon after tax** checkbox that is enabled only for fixed-cart coupons and explains unsupported coupon types.
-- Converts each gross coupon share into the net discount WooCommerce expects using the current line's tax rate.
-- Keeps the intended gross amount stable within WooCommerce currency precision and the eligible product value.
-- Caps oversized coupons to the actually discountable gross cart value.
-- **StoreaBill/Germanized Pro Integration** via a dedicated compatibility layer.
-- **WPML/WCML compatibility path** for persisting the valid WooCommerce checkout total.
-- **Enhanced Admin Display** showing the persisted gross, net, and tax split.
-
-Only fixed-cart coupons with the option enabled are changed. Other coupon types and disabled coupons retain native WooCommerce behavior.
-
-## Installation
-
-1. Extract the `taxproof-coupons-for-woocommerce` folder into `/wp-content/plugins/`.
-2. Activate **Tax‑Proof Coupons for WooCommerce** via **Plugins** in WordPress.
-3. Edit or create a **Fixed Cart** coupon in WooCommerce and check **Apply coupon after tax**.
+Version 1.0.10 was tested with WordPress 7.2 and WooCommerce 11.4.2, including Cart and Checkout Blocks and HPOS. The [test notes](https://github.com/s-a-s-k-i-a/tax-proof-coupons/blob/main/docs/TESTING.md) list the older stack, currency cases and exact scope. The plugin stores the gross, net and tax split as hidden coupon item metadata. It includes integrations for WPML/WCML and Germanized Pro/StoreaBill. In a bilingual test store, switching between German and English kept the €5 coupon and the €124.70 total through checkout and invoicing. See the test notes for the versions and scenarios covered.
 
 ## Development
 
-GitHub is the canonical source; WordPress.org SVN is a generated release mirror. See the [agent workflow](https://github.com/s-a-s-k-i-a/tax-proof-coupons/blob/main/AGENTS.md), [testing guide](https://github.com/s-a-s-k-i-a/tax-proof-coupons/blob/main/docs/TESTING.md), and [release guide](https://github.com/s-a-s-k-i-a/tax-proof-coupons/blob/main/docs/RELEASING.md).
-
-Version 1.0.9 is tested with WordPress 7.0, WooCommerce 10.9.4, Checkout Block, HPOS, Germanized 4.0.10, and Germanized Pro/StoreaBill 4.3.4. Its admin-only state change leaves the invoice and calculation paths verified with finalized StoreaBill PDFs in 1.0.8 unchanged. Automated coverage also exercises PHP 7.4–8.4, mixed tax rates, oversized coupons, tax-inclusive catalog prices, repeated totals calculations, Advanced Dynamic Pricing, and narrow StoreaBill and WPML/WCML contracts. A current licensed WPML/WCML build is still required before claiming unrestricted compatibility with a specific commercial release.
-
-## Roadmap
-
-- [Fixed-product gross discounts per eligible item](https://github.com/s-a-s-k-i-a/tax-proof-coupons/issues/18) are planned for the 1.1.0 milestone. They are not implemented in 1.0.9.
-- Percentage coupons and free-shipping eligibility remain under WooCommerce's native behavior because they do not use the fixed gross-amount conversion.
+GitHub is the canonical source. WordPress.org SVN is the release mirror. See [development](https://github.com/s-a-s-k-i-a/tax-proof-coupons/blob/main/docs/DEVELOPMENT.md), [testing](https://github.com/s-a-s-k-i-a/tax-proof-coupons/blob/main/docs/TESTING.md) and [releasing](https://github.com/s-a-s-k-i-a/tax-proof-coupons/blob/main/docs/RELEASING.md).
 
 ## Changelog
+
+### 1.0.10 — 2026-12-30
+
+- Fix a one-cent difference when splitting a single gross coupon across products with different VAT rates. A €5 coupon on the €129.70 example now leaves €124.70 to pay.
+- Prevent an extra discount when WooCommerce distributes the last few cents or yen across multiple products.
+- Keep the discount on repeated cart calculations in WooCommerce 8.8.
+- Fix a rounding difference that could show a ¥35 coupon as ¥36 in the cart or order confirmation even when the amount payable was correct.
 
 ### 1.0.9
 

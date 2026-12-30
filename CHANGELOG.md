@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.0.10 — 2026-12-30
+
+### For store owners
+
+- Fix a one-cent difference when splitting a single gross coupon across products with different VAT rates. A €5 coupon on €100 net at 19% plus €10 net at 7% now leaves €124.70 to pay.
+- Prevent an extra discount when WooCommerce distributes the last few cents or yen across multiple products.
+- Keep a fixed-cart discount when an extension recalculates the cart directly on WooCommerce 8.8.
+- Show the correct gross discount when WooCommerce rounds net and tax separately. In a zero-decimal shop, a ¥35 coupon could appear as ¥36 even though the customer paid the correct ¥4 on a ¥39 cart. Existing orders are unchanged.
+
+### For developers
+
+- Round intermediate gross shares to the shop’s currency precision before passing the balance to the next line. Keep the existing allocation for stacked coupons and tax-inclusive prices.
+- Clear the allocation balance at the end of each calculation, including on WooCommerce 8.8.5.
+- Reconcile a one-unit rounding difference for a single opted-in coupon against the product totals and the Checkout Block draft. This display correction leaves payable totals and product taxes unchanged.
+- Test zero, two and three decimal places and the checkout coupon metadata. Compare amounts at the configured precision.
+- Update the development-only PHPCS, PHPCSUtils, PHPCSExtra and WordPressCS dependencies. Cancel superseded PR runs and reuse installed SVN tools.
+
 ## 1.0.9 — 2026-07-22
 
 ### For store owners
