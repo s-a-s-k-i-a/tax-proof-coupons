@@ -4,12 +4,31 @@ The test pyramid has four layers:
 
 1. `composer test` verifies pure allocation invariants.
 2. `composer lint` checks WordPress coding standards and PHP 7.4 compatibility.
-3. `./scripts/test-playground.sh` runs real WooCommerce cart scenarios for 19%, mixed 19%/7%, oversized coupons, tax-inclusive catalog prices, repeated direct totals calculations, and a smoke with the current WordPress.org Advanced Dynamic Pricing build.
+3. `./scripts/test-playground.sh` runs real WooCommerce cart scenarios for 19%, mixed 19%/7%, oversized coupons, tax-inclusive catalog prices, repeated direct totals calculations, zero and three decimal places, and a smoke with the current WordPress.org Advanced Dynamic Pricing build. Use Node.js 22 as in CI.
 4. Browser E2E completes a Checkout Block order and verifies the persisted HPOS order total and hidden coupon-item metadata. The WPML contract blueprint activates only the plugin's existing WCML branch; use current licensed WPML/WCML builds for the final compatibility smoke when available.
 
 For release testing, record WordPress, WooCommerce, PHP, browser, third-party plugin versions, inputs, expected values, actual values, and the resulting order ID.
 
 For readme-only publication, run `./scripts/test-wporg-readme.sh` as well as the release-content and drift regression scripts. It uses a disposable real SVN repository to cover success, exact two-path commits, idempotence, main/manual gates, missing credentials, version mismatch, missing tags, non-readme drift (including nested readmes), symlink rejection, concurrent plugin edits, and unrelated repository edits. No live credentials or remote SVN writes are used. Runtime cart/order and licensed-plugin retests are required when their behavior changes, not for prose-only metadata publication.
+
+## 1.0.10 candidate — 30 December 2026
+
+Playground CLI 3.1.46, Node 22.23.2. The six cases below passed on WordPress 6.5.15 / PHP 7.4.33 / WooCommerce 8.8.5 and WordPress 7.2 / PHP 8.3.32 / WooCommerce 11.4.2. The latter also passed with the WCML activation shim and, separately, Advanced Dynamic Pricing 5.0.2 with default settings. Versions, active plugins and results were read back from each disposable site.
+
+| Scenario | Gross discount | Payable |
+| --- | ---: | ---: |
+| EUR, 19% on €33 net | 35.00 | 4.27 |
+| EUR, 19% and 7% | 50.00 | 79.70 |
+| EUR, €50 coupon capped to tax-inclusive goods | 46.60 | 0.00 |
+| EUR, €39.27 including tax | 35.00 | 4.27 |
+| KWD, 3 decimals | 35.000 | 4.270 |
+| JPY, 0 decimals | 35 | 4 |
+
+For the currency cases, use the same test rate and numeric catalog price of 33. These tests exercise decimal precision, not exchange rates. Compare the direct second calculation, coupon item split and gross metadata. The JPY regression also simulates the Store API draft recalculation and checks that a processing order stays unchanged.
+
+Browser acceptance used the local candidate ZIP with WordPress 7.2, WooCommerce 11.4.2, PHP 8.4.29, MariaDB 11.4.13 and Chromium 153.0.8010.12. Apply `taxproof35` in the Cart Block, proceed to Checkout Block, select the local test payment method and submit. Check the confirmation, then mark the synthetic order complete and reload it via WooCommerce with HPOS enabled. Orders 25 (EUR) and 26 (JPY) matched the table above. Coupon net/tax was 29.41/5.59 and 30/5 respectively. Remaining product tax was 0.68 and 1. No real payment was made.
+
+No current licensed WPML/WCML or Germanized Pro/StoreaBill invoice run is included. Before release, repeat the invoice checks below and verify the same split after a currency switch. Test the actual published archive again after approved deployment.
 
 ## WordPress 7.1 metadata verification — 9 October 2026
 

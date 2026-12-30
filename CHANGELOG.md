@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.10 — Unreleased
+
+### For store owners
+
+- Keep a fixed-cart discount when an extension recalculates the cart directly on WooCommerce 8.8.
+- Show the correct gross discount when WooCommerce rounds net and tax separately. In a zero-decimal shop, a ¥35 coupon could appear as ¥36 even though the customer paid the correct ¥4 on a ¥39 cart. Existing orders are unchanged.
+
+### For developers
+
+- Clear the allocation balance at the end of each calculation, including on WooCommerce 8.8.5.
+- Reconcile a one-unit rounding difference for a single opted-in coupon against the product totals and the Checkout Block draft. Keep payable totals and product taxes unchanged.
+- Test zero, two and three decimal places and the checkout coupon metadata. Compare amounts at the configured precision.
+- Update the development-only PHPCS, PHPCSUtils, PHPCSExtra and WordPressCS dependencies. Cancel superseded PR runs and reuse installed SVN tools.
+
 ## 1.0.9 — 2026-07-22
 
 ### For store owners
