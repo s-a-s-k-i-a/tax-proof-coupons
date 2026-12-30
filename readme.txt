@@ -83,7 +83,7 @@ No. WooCommerce and the store's tax configuration determine the rates. The plugi
 
 == Changelog ==
 
-= 1.1.0 (unreleased) =
+= 1.1.0 — 2026-12-30 =
 
 * Add an optional gross amount per eligible unit to fixed product coupons. WooCommerce selects the eligible items and enforces the usage limit.
 * Keep the unit amount, applied quantity and actual discount with the order. Recalculate eligible amounts when an order is edited.
