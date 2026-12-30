@@ -9,20 +9,25 @@ Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Offer a fixed WooCommerce discount including VAT per cart or per eligible item. Choose which coupons use it, even with mixed tax rates.
+Set a fixed WooCommerce discount including VAT, even with mixed tax rates. Give €5 off the cart or €5 off each eligible item.
 
 == Description ==
-Choose how much customers save including VAT. Apply one fixed amount to the whole cart or a fixed amount to each eligible unit.
+If you advertise €5 off each item, your customer expects to save €10 on two items. In a store that enters prices before tax, a regular €5 product coupon can save more than that.
 
-= What does it do? =
+Take a €119 photo course (19% VAT) and a €10.70 e-book (7% VAT). Together they cost €129.70 including VAT. A regular €5 product coupon saves €11.30 in this example. With Tax-Proof Coupons you can choose either offer below.
 
-Choose **Apply coupon after tax** for a fixed cart discount or **Gross discount per eligible item** for a fixed product discount. WooCommerce calculates tax using the rate for each product and the customer’s tax location.
+* **€5 off each item** – The customer saves €10 and pays **€119.70**. Choose **Fixed product discount** and check **Gross discount per eligible item**.
+* **€5 off the cart** – The customer saves €5 and pays **€124.70**. Choose **Fixed cart discount** and check **Apply coupon after tax**.
 
-For example, a product priced at €33 before 19% VAT costs €39.27. Apply a €35 coupon and the customer pays €4.27, including €0.68 VAT. Shipping and fees are excluded from this example.
+Enter **5** as the coupon amount in either case. The screenshots show both offers in the same store. These examples use one coupon at a time, with no shipping or fees.
 
-A mixed cart with €100 at 19% VAT and €10 at 7% VAT, both before tax, comes to €129.70. A €5 gross cart coupon brings the total to €124.70. A €5 gross product coupon on both items brings it to €119.70.
+= How do I cap a promotion at €10 per order? =
 
-This is useful when a fixed promotional value should not become larger or smaller merely because eligible products use different VAT rates or the customer's tax location changes.
+For a €5 product coupon, go to **Usage limits** and set **Limit usage to X items** to **2**. With two course seats and one e-book, the customer saves €10 on a €248.70 cart and pays **€238.70**.
+
+= When should I use a gross discount? =
+
+Enable the option on coupons where the advertised saving includes VAT. Leave it off for a discount you agreed before tax. Existing coupons keep their settings. WooCommerce calculates tax using the rates for the products and the customer's location.
 
 = What are the limits? =
 
@@ -45,22 +50,16 @@ Tested with WordPress 7.2, WooCommerce 11.4.2, Cart and Checkout Blocks and High
 5. Apply the code to a test cart and compare the totals before and after the discount.
 
 == Frequently Asked Questions ==
-= Why is this needed? =
-When catalog prices exclude tax, a regular fixed-cart coupon can reduce the customer's total by more than the amount you entered. Enable this option when the advertised saving already includes tax.
+= Can I use a gross coupon for a single item? =
+Yes. In a shop that enters prices before tax, a €33 item at 19% VAT costs €39.27. A €35 gross cart coupon leaves €4.27 to pay.
+
+= Why can a €5 product coupon save more than €5 per item? =
+If you enter prices excluding tax, a regular WooCommerce product coupon can reduce both the net price and the tax. In the example above, a €5 net discount saves €5.95 on the course and €5.35 on the e-book. That adds up to €11.30. With **Gross discount per eligible item** enabled, the same offer saves €5 on each item, or €10 in total.
 
 = Does it convert currencies? =
 No. The plugin uses your shop's currency precision. With zero decimal places, for example, a ¥35 coupon on ¥39 of eligible products leaves ¥4 to pay. If you use a currency switcher, test each currency and its rounding settings separately.
 
-= Why an option for each coupon? =
-A shop may need both kinds of discount. For example, a shop serving private and business customers might advertise “€10 off” to consumers, meaning they should pay exactly €10 less including tax. For business customers, it might offer a discount agreed on a net basis, with tax calculated afterwards.
-
-The checkbox lets the merchant choose the intended meaning for each coupon. It also prevents installing the plugin from automatically changing existing coupons.
-
-“After tax” refers to the intended gross saving. The plugin converts it into the appropriate net discounts, and WooCommerce still handles the tax calculation.
-
-= How do I give €5 off up to two items? =
-Choose a fixed product discount, enter 5 and check **Gross discount per eligible item**. Set **Limit usage to X items** to 2. Three eligible units can now save up to €10. Without the limit, they can save up to €15.
-
+= Will a low-priced item use the full discount? =
 If an eligible unit costs €3.57 including tax, its discount stops at €3.57. The remaining €1.43 cannot be spent on a different item. Product and category restrictions, sale exclusions and free shipping still follow WooCommerce rules.
 
 = Can I combine coupons? =
@@ -80,6 +79,15 @@ Yes. The plugin allocates the coupon across eligible product lines and converts 
 
 = Does the plugin change my tax rates or guarantee tax compliance? =
 No. WooCommerce and the store's tax configuration determine the rates. The plugin only changes how an enabled fixed coupon is converted into WooCommerce's net discount values. Store owners remain responsible for validating their tax and invoice setup.
+
+== Screenshots ==
+
+1. Two eligible items at 19% and 7% VAT. The each5 coupon takes €10 off €129.70, leaving €119.70.
+2. Set each5 to Fixed product discount, enter 5 and check Gross discount per eligible item.
+3. The same cart with cart5. One €5 discount brings the total to €124.70.
+4. Set cart5 to Fixed cart discount, enter 5 and check Apply coupon after tax.
+5. The first2 coupon applies to two of three units. The customer saves €10 and pays €238.70.
+6. Under Usage limits, set Limit usage to X items to 2 for the €5 product coupon.
 
 == Changelog ==
 
