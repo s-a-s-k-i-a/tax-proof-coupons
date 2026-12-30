@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   php:
     name: PHP ${{ matrix.php }}
@@ -76,8 +80,10 @@ jobs:
 
       - name: Install Subversion for readme publication regressions
         run: |
-          sudo apt-get update
-          sudo apt-get install --yes subversion
+          if ! command -v svn || ! command -v svnadmin || ! command -v svnlook; then
+            sudo apt-get update
+            sudo apt-get install --yes subversion
+          fi
 
       - name: Test protected readme publication
         run: ./scripts/test-wporg-readme.sh
