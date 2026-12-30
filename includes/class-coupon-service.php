@@ -55,6 +55,8 @@ final class Coupon_Service {
 		add_action( 'woocommerce_coupon_options_save', array( $this, 'save_apply_after_tax_checkbox' ), 10, 2 );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_coupon_admin_script' ) );
 		add_action( 'woocommerce_before_calculate_totals', array( $this, 'reset_runtime_state' ), 1 );
+		// WC 8.8 ruft bei direkten Neuberechnungen keinen der beiden Start-Hooks auf.
+		add_action( 'woocommerce_calculate_totals', array( $this, 'reset_runtime_state' ), 11, 0 );
 
 		add_filter( 'woocommerce_coupon_get_items_to_apply', array( $this, 'prepare_coupon_distribution' ), 10, 3 );
 		add_filter( 'woocommerce_coupon_get_discount_amount', array( $this, 'apply_coupon_after_tax' ), 20, 5 );
@@ -65,7 +67,7 @@ final class Coupon_Service {
 	}
 
 	/**
-	 * Reset runtime coupon state before cart totals are calculated.
+	 * Reset runtime coupon state between cart calculations.
 	 */
 	public function reset_runtime_state(): void {
 		$this->coupon_runtime_state = array();
