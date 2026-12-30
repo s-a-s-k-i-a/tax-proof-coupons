@@ -2,8 +2,8 @@
 /**
  * Plugin Name:       Tax‑Proof Coupons for WooCommerce
  * Plugin URI:        https://github.com/s-a-s-k-i-a/tax-proof-coupons
- * Description:       Convert enabled fixed-cart coupon values from gross to net across eligible WooCommerce products.
- * Version:           1.0.10
+ * Description:       Offer a fixed discount including tax per cart or per eligible unit with native WooCommerce coupons.
+ * Version:           1.1.0
  * Author:            Saskia Teichmann
  * Author URI:        https://isla-stud.io
  * License:           GPL-2.0+
@@ -26,6 +26,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 require_once __DIR__ . '/includes/class-gross-discount-allocator.php';
 require_once __DIR__ . '/includes/class-coupon-service.php';
+require_once __DIR__ . '/includes/class-product-discounts.php';
 require_once __DIR__ . '/includes/integrations/class-storeabill-integration.php';
 require_once __DIR__ . '/includes/integrations/class-wpml-integration.php';
 require_once __DIR__ . '/includes/class-plugin.php';

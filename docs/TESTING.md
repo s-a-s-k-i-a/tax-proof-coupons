@@ -11,6 +11,36 @@ For release testing, record WordPress, WooCommerce, PHP, browser, third-party pl
 
 For readme-only publication, run `./scripts/test-wporg-readme.sh` as well as the release-content and drift regression scripts. It uses a disposable real SVN repository to cover success, exact two-path commits, idempotence, main/manual gates, missing credentials, version mismatch, missing tags, non-readme drift (including nested readmes), symlink rejection, concurrent plugin edits, and unrelated repository edits. No live credentials or remote SVN writes are used. Runtime cart/order and licensed-plugin retests are required when their behavior changes, not for prose-only metadata publication.
 
+## 1.1.0 local candidate — 30 December 2026
+
+Use a **disposable shop** with external requests, email and real payments disabled. From the WordPress root, run `wp eval-file` for each of the following files in the source checkout. They change settings and create synthetic products, coupons and orders.
+
+1. `tests/playground/setup-store.php`
+2. `tests/playground/assert-cart-scenarios.php`
+3. `tests/playground/assert-product-coupons.php`
+
+The last script runs in the standard and Advanced Dynamic Pricing blueprints. Check the gross saving and payable amount twice in the cart, then after checkout, tax recalculation and two coupon recalculations on reloaded orders. Check the coupon item and the recorded gross amount independently. Keep the existing eleven fixed-cart expectations below.
+
+| Fixed product discount with the gross option enabled | Gross discount | Payable |
+| --- | ---: | ---: |
+| 3 × €100 net at 19%, €5 each | €15.00 | €342.00 |
+| 2 × €100 net at 19% and €10 net at 7%, €5 each | €15.00 | €233.70 |
+| 3 × €39.27 including tax, €5 each | €15.00 | €102.81 |
+| 3 × €2.99 net at 19%, €5 for one unit only | €3.55 | €7.12 |
+| ¥33 net at 19%, ¥35 per item | ¥35 | ¥4 |
+| 3 × €100 net at 19% and €10 net at 7%, €5 on two units | €10.00 | €357.70 |
+| Same mixed basket as the second row in KWD | 15.000 | 233.700 |
+
+For the capped case the whole line drops from €10.67 to €7.12. Confirm a €2.99 net reduction plus €0.56 tax. For JPY expect ¥30 plus ¥5. Repeat with HPOS disabled. Check coupon combinations with a percentage and a gross fixed-cart coupon, including reverse entry order. With Advanced Dynamic Pricing 5.0.2, a 10% price rule for two €100 net units at 19% gives €214.20 before the product coupon and €204.20 after.
+
+### Checkout and invoice checks
+
+- Upgrade from 1.0.10 via the plugin upload screen. Compare existing coupon settings, completed order and finalized invoice bytes. Create a fixed product discount in the editor, enable **Gross discount per eligible item**, save and reopen. Check that changing type clears the option.
+- Use both classic and block checkout. For one of each mixed-rate product, compare €119.70 with a €5 product coupon and €124.70 with a €5 cart coupon. Under WPML CMS 6.0.1, String Translation 6.0.0 and WCML 6.0.0, switch languages and currencies separately and together. At a local rate of 2 expect $239.40 and $249.40 respectively. Repeat the currency switch with standalone WCML.
+- With Germanized 4.2.2, Pro 5.0.2 and StoreaBill 4.0.1 compare HPOS, confirmation and finalized PDFs. For the €233.70 case with subtotal rounding, the two printed taxes (€36.40 and €0.37) add up to one cent less than the recorded €36.78. Check the displayed €0.01 rounding difference and €196.92 net. With line rounding expect €196.93 net and €36.77 tax. Reconcile partial and full credit notes against the original PDFs.
+
+Local checks covered the two Playground version combinations below and PHP 8.4.29 on both WordPress/WooCommerce pairs. The licensed checkout checks used WordPress 7.2 and WooCommerce 11.4.2. The Playground WCML shim is a separate contract test.
+
 ## 1.0.10 candidate — 30 December 2026
 
 Playground CLI 3.1.46, Node 22.23.2. The eleven cases below passed on WordPress 6.5.15 / PHP 7.4.33 / WooCommerce 8.8.5 and WordPress 7.2 / PHP 8.3.32 / WooCommerce 11.4.2. The latter also passed with the WCML activation shim and, separately, Advanced Dynamic Pricing 5.0.2 with default settings. Versions, active plugins and results were read back from each disposable site.

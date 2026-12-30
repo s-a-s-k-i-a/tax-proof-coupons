@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.0 (unreleased)
+
+### For store owners
+
+- Add an optional gross amount per eligible unit to fixed product coupons. WooCommerce selects the eligible items and enforces the usage limit.
+- Keep the unit amount, applied quantity and actual discount with the order. Recalculate eligible amounts when an order is edited.
+- Show a separate rounding difference in the StoreaBill invoice tax breakdown when individually rounded rates differ from the combined tax by one minor currency unit.
+
+### For developers
+
+- Keep the native fixed_product type and a separate tpc_fixed_product_gross opt-in. The existing fixed-cart setting continues to apply only to fixed-cart coupons.
+- Store the effective unit amount and quantity limit on the coupon item and the applied shares on product lines. Reuse the checkout calculation sequence when reapplying stacked coupons.
+- Exercise product coupons in the existing Playground job, including tax-inclusive prices, currency precision, caps, stacks and repeated order recalculation.
+
 ## 1.0.10 — 2026-12-30
 
 ### For store owners

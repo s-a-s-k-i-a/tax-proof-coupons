@@ -29,6 +29,10 @@
     {
       "step": "wp-cli",
       "command": "wp eval-file /wordpress/wp-content/plugins/taxproof-coupons-for-woocommerce/tests/playground/assert-cart-scenarios.php"
+    },
+    {
+      "step": "wp-cli",
+      "command": "wp eval-file /wordpress/wp-content/plugins/taxproof-coupons-for-woocommerce/tests/playground/assert-product-coupons.php"
     }
   ]
 }
