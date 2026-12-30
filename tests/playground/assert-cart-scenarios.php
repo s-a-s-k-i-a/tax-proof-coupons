@@ -21,14 +21,14 @@ WC()->customer->set_billing_country( 'DE' );
 WC()->customer->set_shipping_country( 'DE' );
 
 /**
- * Fail when two currency values differ by more than one cent.
+ * Compare amounts in the configured currency precision.
  *
  * @param string $label    Assertion label.
  * @param float  $actual   Actual value.
  * @param float  $expected Expected value.
  */
 function tpc_e2e_assert_currency( string $label, float $actual, float $expected ): void {
-	if ( abs( $actual - $expected ) > 0.011 ) {
+	if ( wc_format_decimal( $actual, wc_get_price_decimals() ) !== wc_format_decimal( $expected, wc_get_price_decimals() ) ) {
 		WP_CLI::error( sprintf( '%1$s: expected %2$.4f, got %3$.4f.', $label, $expected, $actual ) );
 	}
 }
@@ -117,6 +117,53 @@ $results[] = tpc_e2e_run_cart_scenario(
 	true
 );
 $results[] = tpc_e2e_run_cart_scenario( 'prices-including-tax', array( 'TPC-E2E-GROSS-39.27' => 1 ), 'taxproof35', 35.00, 4.27, true );
+
+// Auch die über den Checkout-Hook erzeugte Gutscheinposition prüfen.
+$currency_filter = static function () use ( &$iso ) {
+	return $iso;
+};
+$decimals_filter = static function () use ( &$precision ) {
+	return $precision;
+};
+foreach ( array(
+	'KWD' => 3,
+	'JPY' => 0,
+) as $iso => $precision ) {
+	add_filter( 'woocommerce_currency', $currency_filter );
+	add_filter( 'wc_get_price_decimals', $decimals_filter );
+	$expected_total = 'JPY' === $iso ? 4.0 : 4.270;
+	$results[]      = tpc_e2e_run_cart_scenario( $iso, array( 'TPC-E2E-33' => 1 ), 'taxproof35', 35.0, $expected_total );
+	$test_order     = new WC_Order();
+	WC()->checkout()->create_order_coupon_lines( $test_order, WC()->cart );
+	$items = $test_order->get_items( 'coupon' );
+	$item  = reset( $items );
+	if ( ! $item || 'yes' !== $item->get_meta( '_tpc_applied_after_tax' ) ) {
+		WP_CLI::error( $iso . ' missing coupon metadata.' );
+	}
+	tpc_e2e_assert_currency( $iso . ' saved gross', (float) $item->get_meta( '_tpc_gross_discount' ), 35.0 );
+	tpc_e2e_assert_currency( $iso . ' coupon net', (float) $item->get_discount(), 'JPY' === $iso ? 30.0 : 29.412 );
+	tpc_e2e_assert_currency( $iso . ' coupon tax', (float) $item->get_discount_tax(), 'JPY' === $iso ? 5.0 : 5.588 );
+
+	if ( 'JPY' === $iso ) {
+		// Der Block berechnet die Rabattsteuer aus ungerundeten Positionssteuern erneut.
+		$test_order->set_created_via( 'store-api' );
+		$test_order->set_status( 'checkout-draft' );
+		$test_order->set_currency( $iso );
+		$test_order->set_discount_total( 30 );
+		$test_order->set_discount_tax( 6 );
+		$test_order->set_cart_tax( 1 );
+		WC()->checkout()->create_order_line_items( $test_order, WC()->cart );
+		do_action( 'woocommerce_order_after_calculate_totals', true, $test_order );
+		tpc_e2e_assert_currency( 'JPY block order discount', $test_order->get_total_discount( false ), 35.0 );
+
+		$test_order->set_status( 'processing' );
+		$test_order->set_discount_tax( 6 );
+		do_action( 'woocommerce_order_after_calculate_totals', true, $test_order );
+		tpc_e2e_assert_currency( 'Existing order stays unchanged', (float) $test_order->get_discount_tax(), 6.0 );
+	}
+	remove_filter( 'woocommerce_currency', $currency_filter );
+	remove_filter( 'wc_get_price_decimals', $decimals_filter );
+}
 
 update_option( 'woocommerce_prices_include_tax', 'no' );
 WC()->cart->empty_cart( true );
