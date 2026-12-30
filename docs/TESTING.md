@@ -13,22 +13,35 @@ For readme-only publication, run `./scripts/test-wporg-readme.sh` as well as the
 
 ## 1.0.10 candidate — 30 December 2026
 
-Playground CLI 3.1.46, Node 22.23.2. The six cases below passed on WordPress 6.5.15 / PHP 7.4.33 / WooCommerce 8.8.5 and WordPress 7.2 / PHP 8.3.32 / WooCommerce 11.4.2. The latter also passed with the WCML activation shim and, separately, Advanced Dynamic Pricing 5.0.2 with default settings. Versions, active plugins and results were read back from each disposable site.
+Playground CLI 3.1.46, Node 22.23.2. The eleven cases below passed on WordPress 6.5.15 / PHP 7.4.33 / WooCommerce 8.8.5 and WordPress 7.2 / PHP 8.3.32 / WooCommerce 11.4.2. The latter also passed with the WCML activation shim and, separately, Advanced Dynamic Pricing 5.0.2 with default settings. Versions, active plugins and results were read back from each disposable site.
 
 | Scenario | Gross discount | Payable |
 | --- | ---: | ---: |
 | EUR, 19% on €33 net | 35.00 | 4.27 |
 | EUR, 19% and 7% | 50.00 | 79.70 |
+| EUR, mixed rates, line rounding | 5.00 | 124.70 |
+| EUR, mixed rates, subtotal rounding | 5.00 | 124.70 |
+| EUR, mixed rates, five cents | 0.05 | 129.65 |
 | EUR, €50 coupon capped to tax-inclusive goods | 46.60 | 0.00 |
 | EUR, €39.27 including tax | 35.00 | 4.27 |
 | KWD, 3 decimals | 35.000 | 4.270 |
+| KWD, mixed rates | 5.000 | 124.700 |
 | JPY, 0 decimals | 35 | 4 |
+| JPY, mixed rates | 5 | 125 |
 
-For the currency cases, use the same test rate and numeric catalog price of 33. These tests exercise decimal precision, not exchange rates. Compare the direct second calculation, coupon item split and gross metadata. The JPY regression also simulates the Store API draft recalculation and checks that a processing order stays unchanged.
+For the currency cases, use 33 net at 19% or, for mixed rates, 100 net at 19% and 10 net at 7%. These tests exercise decimal precision, not exchange rates. Compare the direct second calculation, coupon item split and gross metadata. The JPY regression also simulates the Store API draft recalculation and checks that a processing order stays unchanged.
 
-Browser acceptance used the local candidate ZIP with WordPress 7.2, WooCommerce 11.4.2, PHP 8.4.29, MariaDB 11.4.13 and Chromium 153.0.8010.12. Apply `taxproof35` in the Cart Block, proceed to Checkout Block, select the local test payment method and submit. Check the confirmation, then mark the synthetic order complete and reload it via WooCommerce with HPOS enabled. Orders 25 (EUR) and 26 (JPY) matched the table above. Coupon net/tax was 29.41/5.59 and 30/5 respectively. Remaining product tax was 0.68 and 1. No real payment was made.
+### Browser and invoice acceptance
 
-No current licensed WPML/WCML or Germanized Pro/StoreaBill invoice run is included. Before release, repeat the invoice checks below and verify the same split after a currency switch. Test the actual published archive again after approved deployment.
+Use the candidate ZIP in a disposable shop with WordPress 7.2, WooCommerce 11.4.2, PHP 8.4.29, MariaDB 11.4.13 and HPOS. The local browser run used Chromium 153, WCML 5.9.3 in standalone mode, Germanized 4.0.10, Germanized Pro 4.3.4 and its bundled StoreaBill 3.6.1.
+
+1. Add one of each mixed-rate product. Use tax-exclusive catalog prices, gross display, no shipping or fees and a single opted-in fixed-cart coupon. Apply `taxproof5` via the cart form. Complete a guest order using the local test payment method.
+2. Repeat in both classic and block cart/checkout with WooCommerce tax rounding at subtotal turned off and on. Before the fix, line rounding produced €124.71 and subtotal rounding produced a €124.70 invoice with visible rows adding up to €124.71.
+3. Check the confirmation, mark the synthetic order complete, reload HPOS and finalize a StoreaBill invoice. Expect €4.39 net discount plus €0.61 tax reduction. The PDF should show €110.00 less €4.39, then €105.61 plus €18.52 and €0.57 in taxes, for €124.70.
+4. For the unfiltered WooCommerce remainder path, repeat with `taxproof005` (€0.05) and in a zero-decimal JPY shop with `taxproof5` (¥5). Compare both checkout types, persisted amounts and printed totals.
+5. For a currency switch, apply the €5 coupon on /cart/ and select USD in WCML at a fixed test rate of 2. Expect $259.40 less $10.00, leaving $249.40. A language switch with licensed WPML Multilingual CMS and String Translation remains open. Repeat the published ZIP smoke after approved deployment.
+
+The final local build passed 16 guest orders and 16 finalized PDF checks. Classic orders 61, 62, 63, 64, 65, 73, 74, 75, 76, 83 and 85 covered both rounding modes, both small coupons, base and capped amounts, tax-inclusive pricing, JPY and the USD switch. Block orders 68, 69, 70, 79 and 80 covered both rounding modes on €5, the €0.05 remainder and the ¥35 and ¥5 cases. The original JPY single-product split remained ¥30 net plus ¥5 tax. No real payment was made.
 
 ## WordPress 7.1 metadata verification — 9 October 2026
 

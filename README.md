@@ -14,6 +14,7 @@ Want to offer **€35 off including VAT**? Choose which WooCommerce fixed-cart c
 | Eligible products | Before coupon | Coupon | Customer pays |
 | --- | ---: | ---: | ---: |
 | €33 net at 19% VAT | €39.27 | €35 | €4.27 |
+| €100 net at 19% plus €10 net at 7% | €129.70 | €5 | €124.70 |
 | €100 net at 19% plus €10 net at 7% | €129.70 | €50 | €79.70 |
 | €46.60 including tax | €46.60 | €50 | €0.00 |
 
@@ -29,7 +30,7 @@ Want to offer **€35 off including VAT**? Choose which WooCommerce fixed-cart c
 
 The minimum versions are WordPress 6.5, PHP 7.4 and WooCommerce 8.8. Your WooCommerce release may require a newer WordPress version. The plugin is licensed under GPLv2 or later.
 
-Version 1.0.10 was tested with WordPress 7.2 and WooCommerce 11.4.2, including Cart and Checkout Blocks and HPOS. The [test notes](https://github.com/s-a-s-k-i-a/tax-proof-coupons/blob/main/docs/TESTING.md) list the older stack, currency cases and exact scope. The plugin stores the gross, net and tax split as hidden coupon item metadata. It includes integrations for WPML/WCML and Germanized Pro/StoreaBill. Current commercial builds still need separate testing.
+Version 1.0.10 was tested with WordPress 7.2 and WooCommerce 11.4.2, including Cart and Checkout Blocks and HPOS. The [test notes](https://github.com/s-a-s-k-i-a/tax-proof-coupons/blob/main/docs/TESTING.md) list the older stack, currency cases and exact scope. The plugin stores the gross, net and tax split as hidden coupon item metadata. It includes integrations for WPML/WCML and Germanized Pro/StoreaBill. See the test notes for invoice and currency checks. A full language switch with WPML Multilingual CMS and String Translation is still pending.
 
 ## Development
 
@@ -39,6 +40,8 @@ GitHub is the canonical source. WordPress.org SVN is the release mirror. See [de
 
 ### 1.0.10 — Unreleased
 
+- Fix a one-cent difference when splitting a single gross coupon across products with different VAT rates. A €5 coupon on the €129.70 example now leaves €124.70 to pay.
+- Prevent an extra discount when WooCommerce distributes the last few cents or yen across multiple products.
 - Keep the discount on repeated cart calculations in WooCommerce 8.8.
 - Fix a rounding difference that could show a ¥35 coupon as ¥36 in the cart or order confirmation even when the amount payable was correct.
 

@@ -20,7 +20,7 @@ The plugin adds an **Apply coupon after tax** checkbox to the coupon editor. It 
 
 For example, a product priced at €33 before 19% VAT costs €39.27. Apply a €35 coupon and the customer pays €4.27, including €0.68 VAT. Shipping and fees are excluded from this example.
 
-A mixed cart with €100 at 19% VAT and €10 at 7% VAT, both before tax, comes to €129.70. A €50 gross coupon brings the total to €79.70.
+A mixed cart with €100 at 19% VAT and €10 at 7% VAT, both before tax, comes to €129.70. A €5 gross coupon brings the total to €124.70. With a €50 coupon instead, the customer pays €79.70.
 
 This is useful when a fixed promotional value should not become larger or smaller merely because eligible products use different VAT rates or the customer's tax location changes.
 
@@ -84,6 +84,8 @@ No. WooCommerce and the store's tax configuration determine the rates. The plugi
 
 = 1.0.10 — Unreleased =
 
+* Fix a one-cent difference when splitting a single gross coupon across products with different VAT rates. A €5 coupon on the €129.70 example now leaves €124.70 to pay.
+* Prevent an extra discount when WooCommerce distributes the last few cents or yen across multiple products.
 * Fixed a case where recalculating the cart in WooCommerce 8.8 could remove an applied discount.
 * Fixed a rounding difference that could show a ¥35 coupon as ¥36 in the cart or order confirmation even when the customer paid the correct amount. Existing orders are unchanged.
 

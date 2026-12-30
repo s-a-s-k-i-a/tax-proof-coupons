@@ -104,6 +104,36 @@ $results[] = tpc_e2e_run_cart_scenario(
 	50.00,
 	79.70
 );
+// The first €2.50 net share at 19% lands on half a cent of tax.
+$mixed_products = array(
+	'TPC-E2E-100-19' => 1,
+	'TPC-E2E-10-7'   => 1,
+);
+$rounding       = get_option( 'woocommerce_tax_round_at_subtotal', 'no' );
+foreach ( array( 'no', 'yes' ) as $subtotal ) {
+	update_option( 'woocommerce_tax_round_at_subtotal', $subtotal );
+	$name      = 'mixed-small-subtotal-' . $subtotal;
+	$results[] = tpc_e2e_run_cart_scenario( $name, $mixed_products, 'taxproof5', 5.00, 124.70 );
+	tpc_e2e_assert_currency( $name . ' net payable', WC()->cart->get_cart_contents_total(), 105.61 );
+	tpc_e2e_assert_currency( $name . ' tax payable', WC()->cart->get_cart_contents_tax(), 19.09 );
+	$displayed_tax = 0.0;
+	foreach ( WC()->cart->get_cart_contents_taxes() as $amount ) {
+		$displayed_tax += wc_round_tax_total( $amount );
+	}
+	tpc_e2e_assert_currency( $name . ' displayed taxes', $displayed_tax, 19.09 );
+	$test_order = new WC_Order();
+	WC()->checkout()->create_order_coupon_lines( $test_order, WC()->cart );
+	$items = $test_order->get_items( 'coupon' );
+	$item  = reset( $items );
+	tpc_e2e_assert_currency( $name . ' coupon net', (float) $item->get_discount(), 4.39 );
+	tpc_e2e_assert_currency( $name . ' coupon tax', (float) $item->get_discount_tax(), 0.61 );
+	tpc_e2e_assert_currency( $name . ' saved gross', (float) $item->get_meta( '_tpc_gross_discount' ), 5.00 );
+}
+// The fixed-cart remainder pass can bypass the per-coupon filter.
+update_option( 'woocommerce_tax_round_at_subtotal', 'no' );
+$results[] = tpc_e2e_run_cart_scenario( 'mixed-five-cents', $mixed_products, 'taxproof005', 0.05, 129.65 );
+update_option( 'woocommerce_tax_round_at_subtotal', $rounding );
+
 $results[] = tpc_e2e_run_cart_scenario(
 	'oversized-coupon',
 	array(
@@ -161,6 +191,7 @@ foreach ( array(
 		do_action( 'woocommerce_order_after_calculate_totals', true, $test_order );
 		tpc_e2e_assert_currency( 'Existing order stays unchanged', (float) $test_order->get_discount_tax(), 6.0 );
 	}
+	$results[] = tpc_e2e_run_cart_scenario( $iso . '-mixed', $mixed_products, 'taxproof5', 5.0, 'JPY' === $iso ? 125.0 : 124.700 );
 	remove_filter( 'woocommerce_currency', $currency_filter );
 	remove_filter( 'wc_get_price_decimals', $decimals_filter );
 }

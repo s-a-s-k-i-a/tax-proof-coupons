@@ -132,6 +132,8 @@ tpc_e2e_save_product( 'TPC-E2E-GROSS-39.27', 'Tax-inclusive product', 'tax-inclu
 
 $coupon_id = tpc_e2e_save_coupon( 'taxproof35', '35.00' );
 tpc_e2e_save_coupon( 'taxproof50', '50.00' );
+tpc_e2e_save_coupon( 'taxproof5', '5.00' );
+tpc_e2e_save_coupon( 'taxproof005', '0.05' );
 
 WC_Cache_Helper::get_transient_version( 'tax', true );
 wc_delete_product_transients();

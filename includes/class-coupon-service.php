@@ -72,6 +72,7 @@ final class Coupon_Service {
 	 * Reset runtime coupon state between cart calculations.
 	 */
 	public function reset_runtime_state(): void {
+		remove_filter( 'woocommerce_get_discounted_price', array( $this, 'limit_coupon_remainder' ), 1 );
 		$this->coupon_runtime_state = array();
 	}
 
@@ -234,11 +235,17 @@ final class Coupon_Service {
 			return 0.0;
 		}
 
+		$single_coupon = WC()->cart && 1 === count( WC()->cart->get_applied_coupons() );
+		if ( $single_coupon && 0.0 === $coupon_state['applied_net'] ) {
+			add_filter( 'woocommerce_get_discounted_price', array( $this, 'limit_coupon_remainder' ), 1, 3 );
+		}
+
 		$allocation = Gross_Discount_Allocator::allocate(
 			$discount,
 			$discounting_amount,
 			$this->get_cart_item_tax_factor( $cart_item, $discounting_amount ),
-			$coupon_state['remaining_gross']
+			$coupon_state['remaining_gross'],
+			$single_coupon ? wc_get_price_decimals() : null
 		);
 
 		$coupon_state['remaining_gross'] = $allocation['remaining_gross'];
@@ -248,6 +255,53 @@ final class Coupon_Service {
 		$this->coupon_runtime_state[ $coupon->get_code() ] = $coupon_state;
 
 		return max( 0.0, $allocation['net'] );
+	}
+
+	/**
+	 * WC_Discounts::apply_coupon_remainder adds whole minor units without
+	 * calling the coupon filter. Limit that extra pass before WC taxes the lines.
+	 *
+	 * @param float    $price Discounted line price.
+	 * @param array    $line  Cart item.
+	 * @param \WC_Cart $cart  Cart being calculated.
+	 * @return float
+	 */
+	public function limit_coupon_remainder( float $price, array $line, \WC_Cart $cart ): float {
+		$codes = $cart->get_applied_coupons();
+		$code  = reset( $codes );
+		if ( 1 !== count( $codes ) || ! isset( $this->coupon_runtime_state[ $code ] ) ) {
+			return $price;
+		}
+
+		// Only a whole, additional WooCommerce remainder belongs to this pass.
+		$state    = &$this->coupon_runtime_state[ $code ];
+		$decimals = wc_get_price_decimals();
+		$extra    = ( $cart->get_discount_total() - $state['applied_net'] ) * ( 10 ** $decimals );
+		if ( round( $extra, 3 ) < 1 || round( $extra, 3 ) !== round( $extra ) ) {
+			return $price;
+		}
+
+		$net = (float) $line['data']->get_price() * $line['quantity'];
+		if ( $price >= $net ) {
+			return $price;
+		}
+
+		$factor                     = $this->get_cart_item_tax_factor( $line, $net );
+		$balance                    = $state['remainder_balance'] ?? $state['effective_gross'];
+		$gross                      = min( $balance, round( round( $net - $price, $decimals ) * $factor, $decimals ) );
+		$state['remainder_balance'] = $balance - $gross;
+
+		if ( $gross <= 0 ) {
+			return $net;
+		}
+
+		$due = max( 0, round( $net * $factor, $decimals ) - $gross );
+		if ( 1.0 === $factor ) {
+			return min( $net, $due );
+		}
+
+		$rates = \WC_Tax::get_rates( $line['data']->get_tax_class(), $cart->get_customer() );
+		return min( $net, $due - array_sum( \WC_Tax::calc_tax( $due, $rates, true ) ) );
 	}
 
 	/**
@@ -268,17 +322,28 @@ final class Coupon_Service {
 			return;
 		}
 
-		$scale  = 10 ** wc_get_price_decimals();
-		$target = (int) round( $this->coupon_runtime_state[ $code ]['effective_gross'] * $scale );
-		$net    = (int) round( $cart->get_coupon_discount_amount( $code ) * $scale );
-		$tax    = (int) round( $cart->get_coupon_discount_tax_amount( $code ) * $scale );
-		if ( 1 !== abs( $net + $tax - $target ) ) {
+		$scale     = 10 ** wc_get_price_decimals();
+		$target    = (int) round( $this->coupon_runtime_state[ $code ]['effective_gross'] * $scale );
+		$net       = (int) round( $cart->get_coupon_discount_amount( $code ) * $scale );
+		$tax       = (int) round( $cart->get_coupon_discount_tax_amount( $code ) * $scale );
+		$remainder = isset( $this->coupon_runtime_state[ $code ]['remainder_balance'] );
+		if ( ! $remainder && 1 !== abs( $net + $tax - $target ) ) {
 			return;
 		}
 
-		$net_saved = (int) round( ( $cart->get_subtotal() - $cart->get_cart_contents_total() ) * $scale );
-		$tax_saved = (int) round( ( $cart->get_subtotal_tax() - $cart->get_cart_contents_tax() ) * $scale );
-		if ( $net_saved !== $net || $tax_saved < 0 || $net_saved + $tax_saved !== $target ) {
+		// Compare the displayed amounts before and after the discount separately.
+		$net_saved = (int) round( $cart->get_subtotal() * $scale ) - (int) round( $cart->get_cart_contents_total() * $scale );
+		$before    = (int) round( ( $cart->get_subtotal() + $cart->get_subtotal_tax() ) * $scale );
+		$after     = (int) round( ( $cart->get_cart_contents_total() + $cart->get_cart_contents_tax() ) * $scale );
+		$tax_saved = $before - $after - $net_saved;
+		if ( $net_saved < 0 || $tax_saved < 0 || $before - $after !== $target ) {
+			return;
+		}
+
+		if ( $remainder ) {
+			$cart->set_coupon_discount_totals( array( $code => $net_saved / $scale ) );
+			$cart->set_discount_total( $net_saved / $scale );
+		} elseif ( $net_saved !== $net ) {
 			return;
 		}
 
